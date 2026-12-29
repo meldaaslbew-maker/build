@@ -1,0 +1,64 @@
+
+name: GC DICE TOOLS BUILDER
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_mode:
+        description: "Pilih jenis build"
+        required: true
+        type: choice
+        options:
+          - native
+          - website
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Dependencies
+        run: flutter pub get
+
+      - name: Build Native APK
+        if: ${{ inputs.build_mode == 'native' }}
+        run: flutter build apk --release
+
+      - name: Build Website
+        if: ${{ inputs.build_mode == 'website' }}
+        run: flutter build web --release
+
+      - name: Build Website To APK
+        if: ${{ inputs.build_mode == 'website' }}
+        run: |
+          echo "Website berhasil dibuild."
+          echo "Hasil tersedia di build/web"
+      
+      - name: Upload Native APK
+        if: ${{ inputs.build_mode == 'native' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: GC-DICE-NATIVE-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Upload Website
+        if: ${{ inputs.build_mode == 'website' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: GC-DICE-WEBSITE
+          path: build/web/
